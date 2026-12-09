@@ -2,25 +2,25 @@
   "mc-mods/head-locator": {
     "slug": "head-locator",
     "category": "mc-mods",
-    "downloads": 17449,
-    "updatedAt": "2026-12-07T08:00:11.888Z"
+    "downloads": 18244,
+    "updatedAt": "2026-12-09T20:49:02.618Z"
   },
   "mc-mods/tiny-players": {
     "slug": "tiny-players",
     "category": "mc-mods",
     "downloads": 865,
-    "updatedAt": "2026-12-09T03:45:08.094Z"
+    "updatedAt": "2026-12-09T20:49:03.987Z"
   },
   "mc-mods/spoty-widget": {
     "slug": "spoty-widget",
     "category": "mc-mods",
-    "downloads": 8007,
-    "updatedAt": "2026-12-09T03:45:08.731Z"
+    "downloads": 8051,
+    "updatedAt": "2026-12-09T20:49:04.414Z"
   },
   "texture-packs/hmi-tiny-items": {
     "slug": "hmi-tiny-items",
     "category": "texture-packs",
-    "downloads": 4922,
-    "updatedAt": "2026-12-09T03:45:10.220Z"
+    "downloads": 4934,
+    "updatedAt": "2026-12-09T20:49:05.000Z"
   }
 }
