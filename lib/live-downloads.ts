@@ -2,8 +2,13 @@
 // Everything here runs in the viewer's browser — no API route, no server work.
 //
 // - Modrinth: the public Modrinth API (CORS-enabled, no key).
-// - CurseForge: curseforge.com itself blocks requests from other sites, so the
-//   numbers come from api.cfwidget.com, a public CurseForge mirror with CORS.
+// - CurseForge: curseforge.com itself blocks requests from other sites, so two
+//   CORS-friendly sources are combined and the higher number wins per project
+//   (download counts only go up):
+//     1. this repo's `curseforge-data` release notes, which the scrape workflow
+//        fills with the same JSON the badges use (read through the GitHub API,
+//        at most every 5 minutes: it allows 60 requests an hour per visitor)
+//     2. api.cfwidget.com, a public CurseForge mirror
 
 export interface ModrinthTarget {
   kind: "user" | "project";
@@ -101,17 +106,52 @@ async function fetchCfWidget(t: CurseForgeTarget, signal?: AbortSignal): Promise
   }
 }
 
-export async function fetchCurseForgeTotal(targets: CurseForgeTarget[], signal?: AbortSignal): Promise<SourceResult> {
+type ReleaseData = Record<string, { downloads: number }>;
+let release: { at: number; data: ReleaseData } | null = null;
+let releaseInFlight: Promise<ReleaseData> | null = null;
+
+async function loadRelease(repo: string): Promise<ReleaseData> {
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/releases/tags/curseforge-data`, {
+      headers: { Accept: "application/vnd.github+json" },
+    });
+    if (!res.ok) return release?.data ?? {};
+    const body: string = (await res.json())?.body ?? "";
+    const m = body.match(/```json\s*([\s\S]*?)```/);
+    return m ? (JSON.parse(m[1]) as ReleaseData) : release?.data ?? {};
+  } catch {
+    return release?.data ?? {};
+  }
+}
+
+async function fetchReleaseData(repo: string): Promise<ReleaseData> {
+  if (release && Date.now() - release.at < 5 * 60_000) return release.data;
+  releaseInFlight ??= loadRelease(repo).finally(() => (releaseInFlight = null));
+  const data = await releaseInFlight;
+  release = { at: Date.now(), data };
+  return data;
+}
+
+export async function fetchCurseForgeTotal(
+  targets: CurseForgeTarget[],
+  dataRepo: string,
+  signal?: AbortSignal
+): Promise<SourceResult> {
   if (!targets.length) return { total: 0 };
-  const counts = await Promise.all(targets.map((t) => fetchCfWidget(t, signal)));
+  const [scraped, counts] = await Promise.all([
+    fetchReleaseData(dataRepo),
+    Promise.all(targets.map((t) => fetchCfWidget(t, signal))),
+  ]);
   let total = 0, ratePerDay = 0;
   const missing: string[] = [];
   targets.forEach((t, i) => {
-    const n = counts[i];
-    if (n === null) missing.push(t.slug);
+    const w = counts[i];
+    const r = scraped[`${t.category}/${t.slug}`]?.downloads;
+    const best = Math.max(w?.total ?? -1, typeof r === "number" ? r : -1);
+    if (best < 0) missing.push(t.slug);
     else {
-      total += n.total;
-      ratePerDay += n.monthly / 30; // cfwidget gives last month's downloads
+      total += best;
+      ratePerDay += (w?.monthly ?? 0) / 30; // cfwidget gives last month's downloads
     }
   });
   const res: SourceResult = { total, ratePerDay };
