@@ -1,12 +1,25 @@
 name: Scrape CurseForge downloads
 
+# Scrapes CurseForge download counts and uploads them as
+# curseforge-downloads.json on the `curseforge-data` release, replacing the
+# previous file. Nothing is committed, so main stays clean and Vercel doesn't
+# redeploy. The badges read the file at request time (lib/curseforge-data.ts).
+
 on:
   schedule:
     - cron: "17,47 * * * *" # every 30 minutes
   workflow_dispatch: {}
 
 permissions:
-  contents: write
+  contents: write # needed to create the release and upload its asset
+
+concurrency:
+  group: scrape-curseforge
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: curseforge-data
 
 jobs:
   scrape:
@@ -22,12 +35,17 @@ jobs:
 
       - run: npx playwright install --with-deps chromium
 
+      # Start from the last published numbers, so a project that fails to
+      # scrape this time keeps its previous count.
+      - name: Load previous data
+        run: gh release download "$TAG" -p curseforge-downloads.json -D data --clobber || echo "no previous release yet"
+
       - run: node scripts/scrape-curseforge.mjs
 
-      - name: Commit updated data
+      - name: Upload to the release
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/curseforge-downloads.json
-          git diff --cached --quiet || git commit -m "chore: refresh CurseForge download counts"
-          git push
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "CurseForge data" --latest=false \
+              --notes "Download counts scraped from CurseForge every 30 minutes by the Scrape CurseForge downloads workflow. Read by the badges at request time; not a software release."
+          fi
+          gh release upload "$TAG" data/curseforge-downloads.json --clobber

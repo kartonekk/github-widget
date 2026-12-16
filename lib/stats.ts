@@ -22,14 +22,19 @@ export interface AuthorStats {
 }
 
 export async function getAuthorStats(): Promise<AuthorStats> {
-  const [mrMap, memberSince] = await Promise.all([
+  const [mrMap, memberSince, cfList] = await Promise.all([
     getModrinthUserProjectsMap(AUTHOR_CONFIG.modrinthUser),
     getModrinthUserCreated(AUTHOR_CONFIG.modrinthUser),
+    Promise.all(
+      AUTHOR_CONFIG.projects.map((p) =>
+        p.curseforge ? getKnownCurseForgeProject(p.curseforge.slug, p.curseforge.category) : null
+      )
+    ),
   ]);
 
-  const projects: ProjectStat[] = AUTHOR_CONFIG.projects.map((p) => {
+  const projects: ProjectStat[] = AUTHOR_CONFIG.projects.map((p, i) => {
     const mr = p.modrinthSlug ? mrMap[p.modrinthSlug] : undefined;
-    const cf = p.curseforge ? getKnownCurseForgeProject(p.curseforge.slug, p.curseforge.category) : null;
+    const cf = cfList[i];
     const modrinthDownloads = mr?.downloads ?? 0;
     const curseforgeDownloads = cf?.downloads ?? 0;
     return {
