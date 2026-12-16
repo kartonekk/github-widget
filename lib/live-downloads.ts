@@ -1,4 +1,4 @@
-// Browser-side download fetching for the live counter page (/counter).
+// Browser-side download fetching for the live counter page (the homepage, components/LiveCounter.tsx).
 // Everything here runs in the viewer's browser — no API route, no server work.
 //
 // - Modrinth: the public Modrinth API (CORS-enabled, no key).
