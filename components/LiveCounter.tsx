@@ -1,6 +1,6 @@
 "use client";
 
-// Live download counter: Modrinth + CurseForge totals, polled from the
+// Live download counter (the site's homepage): Modrinth + CurseForge totals, polled from the
 // viewer's browser (see lib/live-downloads.ts), rolled up odometer-style,
 // with confetti when the total passes a number set in the settings menu.
 
@@ -13,7 +13,7 @@ import {
   parseModrinth,
   type SourceResult,
 } from "@/lib/live-downloads";
-import s from "./counter.module.css";
+import s from "./live-counter.module.css";
 
 interface Settings {
   modrinth: string; // Modrinth username, project slug, or link
@@ -31,7 +31,7 @@ const DEFAULTS: Settings = {
     .filter((p) => p.curseforge)
     .map((p) => `https://www.curseforge.com/minecraft/${p.curseforge!.category}/${p.curseforge!.slug}`)
     .join("\n"),
-  from: "98000",
+  from: "0",
   goal: "100000",
   confetti: "100000",
   interval: "1",
@@ -137,7 +137,7 @@ function useConfetti(canvas: React.RefObject<HTMLCanvasElement | null>) {
 
 /* ---------- page ---------- */
 
-export default function CounterPage() {
+export default function LiveCounter() {
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState(false);
@@ -145,6 +145,7 @@ export default function CounterPage() {
   const [cf, setCf] = useState<SourceResult | null>(null);
   const [shown, setShown] = useState<number | null>(null);
   const [pop, setPop] = useState(0);
+  const [bumps, setBumps] = useState<{ id: number; n: number }[]>([]);
 
   const canvas = useRef<HTMLCanvasElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -182,6 +183,7 @@ export default function CounterPage() {
   // new sources: start fresh, and don't treat the jump as a milestone crossing
   useEffect(() => {
     resetNext.current = true;
+    realRef.current = null;
     setMr(null);
     setCf(null);
   }, [sources]);
@@ -247,7 +249,10 @@ export default function CounterPage() {
 
   useEffect(() => {
     if (target === null) return;
+    const lastReal = realRef.current;
     realRef.current = target;
+    if (lastReal !== null && target > lastReal && !resetNext.current)
+      setBumps((l) => [...l.slice(-3), { id: performance.now(), n: target - lastReal }]);
 
     // download rate: from this browser's own history once it covers 6h+,
     // otherwise from what the sites report (Modrinth lifetime average,
@@ -270,9 +275,13 @@ export default function CounterPage() {
     const m = model.current;
     const now = performance.now();
     const cur = shownRef.current;
-    if (cur === null || resetNext.current) {
-      const start = cur ?? Math.min(target, Math.max(0, num(settings.from, 0)));
-      Object.assign(m, { mode: "tween", from: start, to: target, t0: now, dur: 1800, ahead: false, quiet: cur !== null });
+    if (cur === null) {
+      // first number: show the live total straight away
+      Object.assign(m, { mode: "run", base: target, since: now, ahead: false, quiet: false });
+      resetNext.current = false;
+    } else if (resetNext.current) {
+      // sources changed: roll to the new total without confetti for the jump
+      Object.assign(m, { mode: "tween", from: cur, to: target, t0: now, dur: 1200, ahead: false, quiet: true });
       resetNext.current = false;
     } else if (target > cur) {
       Object.assign(m, { mode: "tween", from: cur, to: target, t0: now, dur: Math.min(1200, Math.max(300, intervalMs * 0.8)), ahead: false, quiet: false });
@@ -318,6 +327,7 @@ export default function CounterPage() {
           lastInt = i;
           setShown(i);
         }
+        if (m.mode === "run") m.quiet = false; // a quiet jump is over once it has landed
       }
       raf = requestAnimationFrame(frame);
     };
@@ -347,28 +357,72 @@ export default function CounterPage() {
   const errors = [mr?.error, cf?.error].filter(Boolean) as string[];
   const cfCount = parseCurseForge(settings.curseforge).length;
 
+  const known = (mrTotal ?? 0) + (cfTotal ?? 0);
+  const mrShare = known ? ((mrTotal ?? 0) / known) * 100 : 0;
+  const pctLabel = shown === null ? "" : `${(Math.floor(pct * 10) / 10).toFixed(1).replace(".", ",")}%`;
+
   return (
     <div className={s.page}>
+      <header className={s.top}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className={s.avatar} src={`https://github.com/${AUTHOR_CONFIG.githubUser}.png?size=96`} alt="" width={40} height={40} />
+        <span className={s.name}>{AUTHOR_CONFIG.displayName}</span>
+        <span className={`${s.livePill} ${live ? "" : s.liveOff}`}>
+          <i />
+          {live ? "Live" : "Updates"}
+        </span>
+      </header>
+
       <div className={s.wrap}>
-        <h1 className={s.title}>Road to {fmt(goal)}</h1>
-        <div>
+        <p className={s.eyebrow}>Total downloads · road to {fmt(goal)}</p>
+        <div className={s.numWrap}>
           <Odometer value={shown} pop={pop} />
+          {bumps.map((b) => (
+            <span className={s.bump} key={b.id} onAnimationEnd={() => setBumps((l) => l.filter((x) => x.id !== b.id))}>
+              +{fmt(b.n)}
+            </span>
+          ))}
+        </div>
+
+        <div className={s.progress}>
           <div className={s.bar}>
             <div className={s.fill} style={{ width: `${pct}%` }} />
+            {[25, 50, 75].map((t) => (
+              <span className={s.tick} style={{ left: `${t}%` }} key={t} />
+            ))}
+          </div>
+          <div className={s.barLabels}>
+            <span>{toGo === null ? "Loading downloads…" : toGo ? `${fmt(toGo)} to go` : "Goal reached!"}</span>
+            <b>{pctLabel}</b>
           </div>
         </div>
-        <p className={s.left}>{toGo === null ? "Loading downloads…" : toGo ? `${fmt(toGo)} to go` : "Goal reached!"}</p>
-        <p className={s.split}>
-          <span>
-            <span className={s.mr}>Modrinth</span> <b>{mrTotal === null ? "—" : fmt(mrTotal)}</b>
-          </span>
-          <span>
-            <span className={s.cf}>CurseForge</span> <b>{cfTotal === null ? "—" : fmt(cfTotal)}</b>
-          </span>
-        </p>
+
+        <div className={s.stats}>
+          <div className={s.stat}>
+            <span className={s.statName}>
+              <i className={s.mrDot} />
+              Modrinth
+            </span>
+            <b>{mrTotal === null ? "—" : fmt(mrTotal)}</b>
+            <small>{known ? `${Math.round(mrShare)}% of total` : " "}</small>
+          </div>
+          <div className={s.stat}>
+            <span className={s.statName}>
+              <i className={s.cfDot} />
+              CurseForge
+            </span>
+            <b>{cfTotal === null ? "—" : fmt(cfTotal)}</b>
+            <small>{known ? `${100 - Math.round(mrShare)}% of total` : " "}</small>
+          </div>
+        </div>
+        <div className={s.splitBar} aria-hidden>
+          <span className={s.splitMr} style={{ width: `${mrShare}%` }} />
+          {known > 0 && <span className={s.splitCf} />}
+        </div>
+
         <p className={s.hint}>
           {live && rateRef.current > 0
-            ? `Live estimate · about ${fmt(rateRef.current * 86_400_000)} downloads a day`
+            ? `Live estimate between updates · about ${fmt(rateRef.current * 86_400_000)} downloads a day`
             : "Real numbers only"}
         </p>
         {errors.map((e) => (

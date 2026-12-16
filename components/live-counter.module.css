@@ -26,12 +26,6 @@
   text-align: center;
 }
 
-.title {
-  font-size: clamp(26px, 5vw, 40px);
-  line-height: 1.05;
-  margin: 0;
-  font-weight: 800;
-}
 
 /* odometer */
 .num {
@@ -77,13 +71,11 @@
 }
 
 .bar {
+  position: relative;
   height: 14px;
   border-radius: 99px;
-  background: #222;
+  background: #1c1c1c;
   overflow: hidden;
-  margin: 8px auto 0;
-  width: 100%;
-  max-width: 720px;
 }
 .fill {
   height: 100%;
@@ -91,34 +83,207 @@
   border-radius: 99px;
   transition: width 0.4s ease;
 }
-.left {
-  color: var(--mute);
-  font-size: 17px;
-  margin: 0;
-}
-.split {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  color: var(--mute);
-  font-size: 15px;
-  margin: 0;
-}
-.split b {
-  color: #fff;
-  font-weight: 600;
-}
-.mr {
-  color: #1bd96a;
-}
-.cf {
-  color: #f16436;
-}
 .err {
   color: var(--pink);
   font-size: 14px;
   margin: 0;
+}
+
+/* header */
+.top {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 6px 14px 6px 6px;
+  border-radius: 99px;
+  background: #111;
+  border: 1px solid #262626;
+}
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #222;
+}
+.name {
+  font-weight: 700;
+  font-size: 15px;
+}
+.livePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ff4d4d;
+  background: #2a0f0f;
+  border-radius: 99px;
+  padding: 3px 9px 3px 7px;
+}
+.livePill i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: blink 1.4s ease-in-out infinite;
+}
+.liveOff {
+  color: var(--mute);
+  background: #1c1c1c;
+}
+.liveOff i {
+  animation: none;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--mute);
+  font-size: clamp(15px, 2.2vw, 19px);
+  font-weight: 600;
+}
+
+/* number + floating "+N" */
+.numWrap {
+  position: relative;
+  justify-self: center;
+}
+.bump {
+  position: absolute;
+  right: -0.2em;
+  top: 0;
+  font-size: clamp(18px, 3vw, 28px);
+  font-weight: 800;
+  color: #1bd96a;
+  pointer-events: none;
+  animation: rise 1.8s ease-out forwards;
+}
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-36px);
+  }
+}
+
+/* progress */
+.progress {
+  width: 100%;
+  max-width: 720px;
+  justify-self: center;
+  display: grid;
+  gap: 10px;
+}
+.tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #000;
+  opacity: 0.6;
+}
+.barLabels {
+  display: flex;
+  justify-content: space-between;
+  color: var(--mute);
+  font-size: 16px;
+}
+.barLabels b {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* platform stats */
+.stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  max-width: 720px;
+  justify-self: center;
+  margin-top: 12px;
+}
+.stat {
+  background: #111;
+  border: 1px solid #222;
+  border-radius: 18px;
+  padding: 16px 18px;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+}
+.statName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mute);
+  font-size: 14px;
+  font-weight: 600;
+}
+.stat b {
+  font-size: clamp(24px, 4.5vw, 36px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.stat small {
+  color: var(--mute);
+  font-size: 13px;
+}
+.mrDot,
+.cfDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.mrDot {
+  background: #1bd96a;
+}
+.cfDot {
+  background: #f16436;
+}
+.splitBar {
+  display: flex;
+  height: 6px;
+  width: 100%;
+  max-width: 720px;
+  justify-self: center;
+  border-radius: 99px;
+  overflow: hidden;
+  background: #1c1c1c;
+}
+.splitMr {
+  background: #1bd96a;
+  transition: width 0.6s ease;
+}
+.splitCf {
+  flex: 1;
+  background: #f16436;
+}
+
+@media (max-width: 520px) {
+  .name {
+    display: none;
+  }
+  .stat {
+    padding: 12px 14px;
+  }
 }
 
 /* settings */
