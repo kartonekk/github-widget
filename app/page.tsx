@@ -37,6 +37,13 @@ export default function Home() {
       </p>
 
       <div className="panel">
+        <label>Live counter — animated total with confetti at a milestone</label>
+        <p>
+          <a href="/counter">Open /counter</a>
+        </p>
+      </div>
+
+      <div className="panel">
         <label>Profile card — total downloads, Modrinth/CurseForge split</label>
         <div className="preview">
           <img src={profileBadgeUrl} alt="Total Downloads" />

@@ -49,7 +49,7 @@ export async function GET(req: Request) {
       backdropDataUri,
       iconDataUri,
     });
-    return svgResponse(svg, 3600);
+    return svgResponse(svg, 1800);
   } catch {
     return svgResponse(errorBadge("unavailable"), 60);
   }
