@@ -16,8 +16,9 @@ Dynamically generated SVG cards for a GitHub profile README:
 [![Kart-Forks](https://your-deployment.vercel.app/api/badge/org?login=Kart-Forks)](https://github.com/Kart-Forks)
 ```
 
-Visit the deployed site's homepage for a live preview and copy/paste-ready
-snippets.
+The deployed site's homepage is the live download counter (below). Badge
+previews and copy/paste-ready snippets are at `/widgets`, which isn't linked
+from the homepage.
 
 ## Deploy
 
@@ -34,7 +35,8 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 for a live preview.
+Open http://localhost:3000 for the counter and http://localhost:3000/widgets
+for the badge previews.
 
 ## API
 
@@ -89,7 +91,7 @@ All badge responses are SVG (`image/svg+xml`). The download cards (profile,
 creator, mod) are CDN-cached for 30 minutes (`s-maxage=1800`) and the org
 card for one hour, so a busy GitHub profile doesn't hammer the upstream APIs.
 
-### `/counter` — live download counter
+### `/` — live download counter
 
 A full-screen page with the total Modrinth + CurseForge downloads rolling up
 odometer-style, a progress bar toward a goal, and confetti when the total
