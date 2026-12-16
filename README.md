@@ -85,9 +85,9 @@ Images are fetched server-side, resized with `sharp` to the size they're
 drawn at, and inlined as data URIs (GitHub's image proxy blocks external
 images inside SVGs), so each card stays around 50KB.
 
-All badge responses are SVG (`image/svg+xml`) and are CDN-cached for one
-hour (`s-maxage=3600`) so a busy GitHub profile doesn't hammer the upstream
-APIs.
+All badge responses are SVG (`image/svg+xml`). The download cards (profile,
+creator, mod) are CDN-cached for 30 minutes (`s-maxage=1800`) and the org
+card for one hour, so a busy GitHub profile doesn't hammer the upstream APIs.
 
 ### `/counter` — live download counter
 
@@ -125,8 +125,8 @@ the browser. Defaults come from `lib/projects.config.ts`.
     in `data/curseforge-projects.json` and reads the "Downloads" stat
     straight off the page, writing the result to
     `data/curseforge-downloads.json`.
-  - `.github/workflows/scrape-curseforge.yml` runs that script every 6
-    hours (and on manual dispatch) and commits the updated JSON back to
+  - `.github/workflows/scrape-curseforge.yml` runs that script every 30
+    minutes (and on manual dispatch) and commits the updated JSON back to
     the repo — Vercel then auto-redeploys with fresh numbers baked in, no
     scraping happens on the request path.
   - To track your own projects: edit `data/curseforge-projects.json`

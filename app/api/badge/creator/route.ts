@@ -43,7 +43,7 @@ export async function GET() {
       seed: AUTHOR_CONFIG.modrinthUser,
     });
 
-    return svgResponse(svg, 3600);
+    return svgResponse(svg, 1800);
   } catch {
     return svgResponse(errorBadge("unavailable"), 60);
   }
