@@ -126,9 +126,16 @@ the browser. Defaults come from `lib/projects.config.ts`.
     straight off the page, writing the result to
     `data/curseforge-downloads.json`.
   - `.github/workflows/scrape-curseforge.yml` runs that script every 30
-    minutes (and on manual dispatch) and commits the updated JSON back to
-    the repo — Vercel then auto-redeploys with fresh numbers baked in, no
-    scraping happens on the request path.
+    minutes (and on manual dispatch) and uploads the JSON to the
+    `curseforge-data` release, replacing the previous file. Nothing is
+    committed, so `main` stays clean and Vercel doesn't redeploy.
+  - The badges read that release file at request time
+    (`lib/curseforge-data.ts`), cached in memory for 5 minutes. If it can't
+    be fetched they keep the last good copy, and the
+    `data/curseforge-downloads.json` bundled with the build is the fallback.
+    Optional environment variables: `CURSEFORGE_DATA_URL` to read the same
+    JSON from somewhere else first, `CURSEFORGE_DATA_TTL` (seconds) to change
+    the cache time.
   - To track your own projects: edit `data/curseforge-projects.json`
     (`{ "slug": "...", "category": "mc-mods" }` per project — category is
     the URL segment, e.g. `mc-mods`, `texture-packs`, `modpacks`), then run

@@ -42,6 +42,9 @@ export const AUTHOR_CONFIG = {
   displayName: "Kartonekk",
   githubUser: "kartonekk",
   accent: "#c5ff4a",
+  // owner/name of this repo: badges read the scraped CurseForge numbers from
+  // its `curseforge-data` release (written by .github/workflows/scrape-curseforge.yml)
+  dataRepo: "kartonekk/github-widget",
 
   projects: [
     {
