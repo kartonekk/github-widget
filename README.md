@@ -89,6 +89,30 @@ All badge responses are SVG (`image/svg+xml`) and are CDN-cached for one
 hour (`s-maxage=3600`) so a busy GitHub profile doesn't hammer the upstream
 APIs.
 
+### `/counter` — live download counter
+
+A full-screen page with the total Modrinth + CurseForge downloads rolling up
+odometer-style, a progress bar toward a goal, and confetti when the total
+passes a number you choose. Everything runs in the viewer's browser — the
+page is static and makes no server calls of its own:
+
+- Modrinth is read from the public API every second (configurable).
+- CurseForge is read from [cfwidget](https://www.cfwidget.com/), a public
+  CurseForge mirror (curseforge.com blocks requests from other sites). It
+  refreshes every few hours, so the CurseForge part moves in steps. A project
+  cfwidget hasn't seen yet shows "no data yet" for a little while.
+
+Between updates the counter keeps ticking at your measured download rate
+(a "live estimate", on by default): at first from what the sites report
+(Modrinth lifetime average per project, CurseForge last month), then from
+the browser's own history once it covers 6+ hours. Each real number that
+comes in corrects it; it never counts backwards.
+
+The gear button (top right) opens the settings: a Modrinth username, project
+slug or link; CurseForge project links (one per line); the bar's start and
+goal; the confetti number; and the refresh interval. Settings are saved in
+the browser. Defaults come from `lib/projects.config.ts`.
+
 ## Data sources
 
 - **Modrinth**: the public [Modrinth API](https://docs.modrinth.com/) — no
