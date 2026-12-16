@@ -38,7 +38,7 @@ const DEFAULTS: Settings = {
   live: "on",
 };
 
-const STORAGE_KEY = "live-counter-settings-v1";
+const STORAGE_KEY = "live-counter-settings-v2"; // v1 saved every field, which pinned old defaults
 const fmt = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 const num = (v: string, fallback: number) => {
   const n = Number(v.replace(/[.\s,]/g, ""));
@@ -165,7 +165,12 @@ export default function LiveCounter() {
   useEffect(() => {
     if (!loaded) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      // only what differs from the defaults, so changed defaults still reach you
+      const changed = Object.fromEntries(
+        Object.entries(settings).filter(([k, v]) => DEFAULTS[k as keyof Settings] !== v)
+      );
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(changed));
+      localStorage.removeItem("live-counter-settings-v1");
     } catch {}
   }, [settings, loaded]);
   const set = (k: keyof Settings) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -204,7 +209,7 @@ export default function LiveCounter() {
               (e: Error): SourceResult => ({ total: NaN, error: e.message })
             )
           : Promise.resolve<SourceResult>({ total: 0 }),
-        fetchCurseForgeTotal(cfTargets, ctrl.signal).catch(
+        fetchCurseForgeTotal(cfTargets, AUTHOR_CONFIG.dataRepo, ctrl.signal).catch(
           (e: Error): SourceResult => ({ total: NaN, error: e.message })
         ),
       ]);

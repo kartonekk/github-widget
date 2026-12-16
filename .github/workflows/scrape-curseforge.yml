@@ -1,8 +1,9 @@
 name: Scrape CurseForge downloads
 
-# Scrapes CurseForge download counts and uploads them as
+# Gets CurseForge download counts (official API if CURSEFORGE_API_KEY is set,
+# else the project page, else cfwidget) and uploads them as
 # curseforge-downloads.json on the `curseforge-data` release, replacing the
-# previous file. Nothing is committed, so main stays clean and Vercel doesn't
+# previous file, and as JSON in the release notes for the live counter. Nothing is committed, so main stays clean and Vercel doesn't
 # redeploy. The badges read the file at request time (lib/curseforge-data.ts).
 
 on:
@@ -41,6 +42,19 @@ jobs:
         run: gh release download "$TAG" -p curseforge-downloads.json -D data --clobber || echo "no previous release yet"
 
       - run: node scripts/scrape-curseforge.mjs
+        env:
+          # optional: a free key from https://console.curseforge.com gives exact
+          # numbers from the official API (Settings → Secrets → Actions)
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+
+      - name: Keep screenshots of pages that couldn't be read
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scrape-debug
+          path: scrape-debug/
+          if-no-files-found: ignore
+          retention-days: 3
 
       - name: Upload to the release
         run: |
@@ -49,3 +63,14 @@ jobs:
               --notes "Download counts scraped from CurseForge every 30 minutes by the Scrape CurseForge downloads workflow. Read by the badges at request time; not a software release."
           fi
           gh release upload "$TAG" data/curseforge-downloads.json --clobber
+          # The same JSON in the release notes: the GitHub API serves those to
+          # browsers (the asset download doesn't allow that), so the live
+          # counter page can read them.
+          {
+            echo "Download counts scraped from CurseForge every 30 minutes by the Scrape CurseForge downloads workflow. Read by the badges and the live counter; not a software release."
+            echo
+            echo '```json'
+            cat data/curseforge-downloads.json
+            echo '```'
+          } > "$RUNNER_TEMP/notes.md"
+          gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
